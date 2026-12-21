@@ -4,6 +4,8 @@ A full-stack library app where members browse, borrow and review books, and admi
 
 🌐 **Live demo**: [d1xkx3ojykrl9.cloudfront.net](https://d1xkx3ojykrl9.cloudfront.net)
 
+🔑 **Demo login** (regular member account): `demo@lendly.dev` / `ZPLIUIEioM2QbHx7Q`
+
 > **Note on payments:** the late-fee flow is a **simulation**. Paying a fee clears the balance but no card is charged and no payment provider is called.
 
 ---
