@@ -1,5 +1,7 @@
 # 📚 Lendly: Library Management System
 
+[![Backend CI](https://github.com/mmj05/library-app-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/mmj05/library-app-backend/actions/workflows/ci.yml) [![Frontend CI](https://github.com/mmj05/library-app-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/mmj05/library-app-frontend/actions/workflows/ci.yml)
+
 A full-stack library app where members browse, borrow and review books, and admins manage the catalog and answer member questions. React + TypeScript frontend, Spring Boot + PostgreSQL backend, deployed on AWS.
 
 🌐 **Live demo**: [d1xkx3ojykrl9.cloudfront.net](https://d1xkx3ojykrl9.cloudfront.net)
