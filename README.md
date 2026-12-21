@@ -1,156 +1,121 @@
-# 📚 Lendly — Library Management System
+# 📚 Lendly: Library Management System
 
-A full-stack library management system that lets users browse, checkout, and manage books online. Built with React TypeScript on the frontend and Spring Boot on the backend, with JWT authentication, Stripe payment integration, and a full admin dashboard.
+A full-stack library app where members browse, borrow and review books, and admins manage the catalog and answer member questions. React + TypeScript frontend, Spring Boot + PostgreSQL backend, deployed on AWS.
 
-🌐 **Live Demo**: [d1xkx3ojykrl9.cloudfront.net](https://d1xkx3ojykrl9.cloudfront.net)
+🌐 **Live demo**: [d1xkx3ojykrl9.cloudfront.net](https://d1xkx3ojykrl9.cloudfront.net)
 
----
-
-## 🗂 Repository Structure
-
-```
-library-app/
-├── frontend/    # React TypeScript app
-└── backend/     # Spring Boot REST API
-```
-
-- **Frontend repo**: [library-app-frontend](https://github.com/mmj05/library-app-frontend)
-- **Backend repo**: [library-app-backend](https://github.com/mmj05/library-app-backend)
+> **Note on payments:** the late-fee flow is a **simulation**. Paying a fee clears the balance but no card is charged and no payment provider is called.
 
 ---
 
 ## ✨ Features
 
-### For Users
-- 🔍 Browse and search books by title or category
-- 📖 View book details and read/write reviews with star ratings
-- ✅ Checkout up to 5 books with due date tracking
-- 🔄 Renew or return loans from a personal shelf
-- 📈 View full borrowing history
-- 💳 Pay outstanding late fees via Stripe
-- 💬 Send messages to library administrators
+**Members**
+- Browse and search a 32-book catalog by title or category (Frontend, Backend, Data, DevOps)
+- Generated cover art for every title (SVG drawn from the book's title, author and category)
+- Check out up to 5 books at a time, renew, return, and see full borrowing history
+- Leave star ratings and reviews
+- Ask the library questions and get a **red unread badge** in the navbar when an admin replies
 
-### For Admins
-- ➕ Add new books and manage inventory quantities
-- 📊 Monitor library operations from a dashboard
-- 💬 Respond to user inquiries in a message center
+**Admins**
+- Add books, adjust copy counts, delete books that aren't on loan
+- Answer member questions from a message center, with a badge for new, unseen questions
 
-### Security
-- 🔐 JWT-based authentication (register, login, auto-logout)
-- 🛡️ Role-based access control (USER / ADMIN)
-- 🔒 Protected routes and BCrypt password encryption
+**Security and correctness**
+- JWT authentication, BCrypt password hashing, role-based access (`USER` / `ADMIN`)
+- Owner-scoped endpoints: users can only read their own messages, history and fees
+- No public admin registration; admin and demo accounts are seeded from environment variables
+- Optimistic locking on books so two people can't borrow the last copy at once
 
 ---
 
-## 🛠 Tech Stack
+## 🏗 Architecture
+
+```
+Browser ──► CloudFront ──┬─► S3 (private, OAC)        static React build
+                         └─► /api/* ► EC2 (Docker)    Spring Boot API
+                                         │
+                                         └─► RDS PostgreSQL 16 (private)
+```
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, TypeScript, Bootstrap 5 |
-| Routing | React Router DOM |
-| HTTP | Axios with interceptors |
-| Payments | Stripe React SDK |
-| Backend | Spring Boot 3, Java 17 |
-| Auth | Spring Security, JWT |
-| Database | PostgreSQL, Spring Data JPA |
-| Containerization | Docker |
+| Frontend | React 18, TypeScript, Bootstrap 5, React Router, Axios |
+| Backend | Java 17, Spring Boot 3.3, Spring Security, Spring Data JPA |
+| Database | PostgreSQL 16, schema versioned with Flyway (`ddl-auto=validate`) |
+| Testing | JUnit 5, Mockito, MockMvc, Testcontainers (real Postgres) |
+| Hosting | AWS: CloudFront, S3, EC2, RDS, SSM Parameter Store for secrets |
 
 ---
 
-## 🚀 Getting Started
+## 🧪 Testing
 
-### Prerequisites
-- Node.js v16+
-- Java 17+
-- PostgreSQL 12+
+`./mvnw verify` runs 27 tests:
+- Unit tests for the loan rules (checkout, renew, return)
+- Security regression tests (no public admin signup, no leaked password hashes, forged JWTs rejected)
+- A concurrency test: 10 threads race for one copy, exactly one wins
+- Integration tests for the unread-message flow
+- Flyway migrations applied to a real PostgreSQL container
 
-### 1. Clone the repo
+Requires Docker running (Testcontainers).
+
+---
+
+## 🚀 Run it locally
+
+**Prerequisites:** Docker, JDK 17+ (tested on 21), Node 18+.
+
+**1. Database**
 ```bash
-git clone https://github.com/mmj05/library-app.git
-cd library-app
+docker run -d --name lendly-pg -p 5432:5432 \
+  -e POSTGRES_DB=library_db -e POSTGRES_USER=library -e POSTGRES_PASSWORD=localpass \
+  postgres:16-alpine
 ```
 
-### 2. Start the backend
+**2. Backend**
 ```bash
 cd backend
-
-# Set environment variables
 export DB_URL=jdbc:postgresql://localhost:5432/library_db
-export DB_USERNAME=your_username
-export DB_PASSWORD=your_password
-export JWT_SECRET=your-secret-key
-export JWT_EXPIRATION=86400000
-export SERVER_PORT=8080
-
+export DB_USERNAME=library
+export DB_PASSWORD=localpass
+export JWT_SECRET=local-dev-secret-at-least-32-bytes-long-123456
+export SEED_ADMIN_EMAIL=admin@test.com
+export SEED_ADMIN_PASSWORD=AdminPass123!
+export SEED_DEMO_USER_EMAIL=user@test.com
+export SEED_DEMO_USER_PASSWORD=UserPass123!
 ./mvnw spring-boot:run
 ```
+Flyway creates the schema and loads the sample books on startup. Seed accounts are only created when the `SEED_*` variables are set.
 
-### 3. Start the frontend
+**3. Frontend**
 ```bash
 cd frontend
 npm install
-
-# Create .env file
-echo "REACT_APP_API_BASE_URL=http://localhost:8080/api" > .env
-
-npm start
+REACT_APP_API=http://localhost:8080/api npm start
 ```
-
-Frontend runs at `http://localhost:3000`, backend at `http://localhost:8080`.
-
-### Docker (Alternative)
-```bash
-cd backend
-cp env.example .env
-docker-compose up -d
-```
+Open http://localhost:3000 and sign in with the seeded accounts above.
 
 ---
 
-## 📁 Project Structure
+## 🔗 API overview
 
-```
-frontend/src/
-├── Auth/                   # JWT auth logic
-├── context/                # React Context providers
-├── layouts/
-│   ├── HomePage/           # Landing page
-│   ├── BookCheckoutPage/   # Book details + checkout
-│   ├── SearchBooksPage/    # Search + filter
-│   ├── ShelfPage/          # User loans + history
-│   ├── ManageLibraryPage/  # Admin dashboard
-│   ├── PaymentPage/        # Stripe fee payment
-│   └── MessagesPage/       # User-admin messaging
-└── models/                 # TypeScript interfaces
-
-backend/src/main/java/
-├── config/                 # Security & CORS config
-├── controller/             # REST endpoints
-├── service/                # Business logic
-├── entity/                 # JPA entities
-└── dao/                    # Repository interfaces
-```
-
----
-
-## 🔗 API Overview
-
-| Resource | Endpoint |
+| Area | Endpoints |
 |---|---|
-| Auth | `POST /api/auth/login`, `/register` |
-| Books | `GET/PUT /api/books/secure/*` |
-| Reviews | `POST /api/reviews/secure` |
-| Messages | `POST/PUT /api/messages/secure/*` |
-| Payments | `POST /api/payment/secure/payment-intent` |
-| Admin | `POST/PUT /api/admin/secure/*` |
+| Auth | `POST /api/auth/login`, `POST /api/auth/register`, `GET /api/auth/me` |
+| Books (public) | `GET /api/books`, search by title or category |
+| Books (member) | `/api/books/secure/*`: checkout, renew, return, current loans |
+| Reviews | `GET /api/reviews/search/findByBookId`, `POST /api/reviews/secure` |
+| Messages | `/api/messages/secure/mine`, `/add/message`, `/unread-count`, `/mark-read` |
+| History and fees | `/api/histories/secure/mine`, `/api/payment/secure/fees` |
+| Admin | `/api/admin/secure/*`: add/delete book, change quantity, open messages, unread count |
+| Health | `GET /actuator/health` |
 
-Full API documentation is available in the [backend README](./backend/README.md).
+Everything under `/secure/` requires a valid JWT. Everything under `/api/admin/` additionally requires the `ADMIN` role.
 
 ---
 
-## 🏥 Health Check
+## 🗂 Repositories
 
-```bash
-GET /actuator/health
-GET /actuator/info
-```
+- Frontend: [library-app-frontend](https://github.com/mmj05/library-app-frontend)
+- Backend: [library-app-backend](https://github.com/mmj05/library-app-backend)
+- This repo wraps both as git submodules (`frontend/`, `backend/`).
