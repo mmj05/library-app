@@ -1,8 +1,8 @@
-# 📚 Read with Love — Library Management System
+# 📚 Lendly — Library Management System
 
 A full-stack library management system that lets users browse, checkout, and manage books online. Built with React TypeScript on the frontend and Spring Boot on the backend, with JWT authentication, Stripe payment integration, and a full admin dashboard.
 
-🌐 **Live Demo**: [love-to-read.onrender.com](https://love-to-read.onrender.com)
+🌐 **Live Demo**: [d1xkx3ojykrl9.cloudfront.net](https://d1xkx3ojykrl9.cloudfront.net)
 
 ---
 
